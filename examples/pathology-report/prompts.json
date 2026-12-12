@@ -1,0 +1,7 @@
+[
+  "Organize the pathological diagnosis report of this patient, retain valid information, and remove useless and redundant information. Do not attach any other irrelevant information.",
+  "Organize the pathological diagnosis report of this patient and retain important information.",
+  "Organize the pathological diagnosis report of this patient, standardize the format of this diagnosis report, and remove invalid information. Do not attach any other irrelevant information.",
+  "Organize the pathological diagnosis report of this patient, retain tumor diagnosis and grading information, and retain descriptive information of pathological images. Do not attach any other irrelevant information.",
+  "Organize the pathological diagnosis report of this patient, distill it again, and retain effective information to make it easy for people to understand. Do not attach any other irrelevant information."
+]

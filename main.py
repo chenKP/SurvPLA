@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import numpy as np
-from torch.utils.data import Dataset, TensorDataset, DataLoader,ConcatDataset, random_split
+from copy import copy
 import pandas
 import argparse
 import os
@@ -255,8 +255,25 @@ def seed_torch(seed=1029):
 
 from args import parse_args
 def main():
-    args, args_text = parse_args()
-    
+    args, _ = parse_args()
+    folds = range(5) if args.fold is None else [args.fold]
+    for fold in folds:
+        config = copy(args)
+        config.fold = fold
+        config.best_model_path = os.path.join(args.best_model_path, f'fold_{fold}')
+        config.sur_ret_dir = os.path.join(args.sur_ret_dir, f'fold_{fold}')
+        os.makedirs(config.sur_ret_dir, exist_ok=True)
+        handlers = list(logger.handlers)
+        try:
+            run_fold(config)
+        finally:
+            for handler in list(logger.handlers):
+                if handler not in handlers:
+                    logger.removeHandler(handler)
+                    handler.close()
+
+
+def run_fold(args):
     os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu_id
     device = int(args.gpu_id)
     lucky_number = 3407
@@ -267,8 +284,13 @@ def main():
 
     time_str = f'log_{time.strftime("%Y%m%d_%H%M%S", time.localtime())}'
     text_encoder = TextFeature()
-    trainDataloader, testDataloader,gene_size, img_feat_size = geneHistopDataloader(geneFile=args.gene_dir, selectData=None, imgDir=args.img_dir,
-                                           diagnostic_reports = args.diagnostic_reports, token = text_encoder,batchSize=args.batch_size, train_ratio=args.train_ration)
+    trainDataloader, testDataloader, gene_size, img_feat_size = geneHistopDataloader(
+        geneFile=args.gene_dir, selectData=None, imgDir=args.img_dir,
+        diagnostic_reports=args.diagnostic_reports, token=None, batchSize=args.batch_size,
+        fold=args.fold, split_seed=args.split_seed,
+        split_path=os.path.join(args.best_model_path, 'folds.csv'))
+    logger.info('Test fold %d, train slides %d, test slides %d',
+                args.fold, len(trainDataloader.dataset), len(testDataloader.dataset))
     token_len = 0
     image_shape = 0
     text_shape = 0

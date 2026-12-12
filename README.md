@@ -54,13 +54,45 @@ data/<COHORT>/
 
 Edit the paths in `configs/*.yaml` (`gene_dir`, `img_dir`, `diagnostic_reports`).
 
+See the [pathology report example](examples/pathology-report/) for a source PDF,
+its matching generated summary, a comparison of retained findings and the five prompts.
+
+## Patient-level five-fold splits
+
+Run one cohort at a time. The omics CSV stores the slide barcode in column 2
+and the binary event indicator in column 4 (1 for an observed event).
+The report CSV contains `sampleID`, `sampleName` and `processedText` in that order.
+Each slide needs five report keys, from `{sampleName}_0` to `{sampleName}_4`.
+
+Generate the assignment file without loading a model or a CONCH checkpoint.
+This step uses CPU PyTorch, pandas, scikit-learn and PyYAML.
+
+```bash
+python dataset.py -c configs/Brain-LGG.yaml --split_seed 48
+python -m unittest discover -s tests
+```
+
+The loader matches slides with available features and reports, groups them by
+the TCGA participant barcode (e.g. `TCGA-XX-0001`), and stratifies the sorted
+patient list by event status. Each event class needs at least five patients.
+In `results/LGG/folds.csv`, `test_fold` identifies the one fold in which the
+slide is held out. All slides from a patient stay together. Predictions remain
+per slide. The seed controls the partition independently of report sampling.
+Keep the generated file local because it contains participant and slide IDs.
+
 ## Train
 
-From the repository root:
+With the complete model implementation installed, the training entry point
+runs all five folds by default. Use `--fold` to select a single fold (0–4).
+The model, optimizer and scheduler are initialized separately for each fold.
+Each fold writes its own checkpoints, logs, predictions and assignment file
+under `fold_0` through `fold_4`. The public model modules currently contain
+placeholders. The split command and loader tests above run independently.
 
 ```bash
 conda activate surpla
 python main.py -c configs/Brain-LGG.yaml --gpu_id 0
+python main.py -c configs/Brain-LGG.yaml --gpu_id 0 --fold 2
 ```
 ## Project layout
 

@@ -4,29 +4,18 @@ import yaml
 def parse_args():
     # Do we have a config file to parse?
     args_config, remaining = config_parser.parse_known_args()
-    default_dicts = {}
     if args_config.config:
-        with open(args_config.config, 'r') as f:
-            cfg = yaml.safe_load(f)
-            parser.set_defaults(**cfg)
-
-            for k, v in cfg.items():
-                if isinstance(v, dict):
-                    default_dicts[k] = v
-                    
-    # The main arg parser parses the rest of the args, the usual
-    # defaults will have been overridden if config file specified.
+        with open(args_config.config, encoding='utf-8') as f:
+            parser.set_defaults(**(yaml.safe_load(f) or {}))
     args = parser.parse_args(remaining)
-    for k, v in default_dicts.items():
-        v.update(args.__dict__[k])
-    args.__dict__[k] = v
-
+    if args.fold is not None and args.fold not in range(5):
+        parser.error('fold must be in 0..4')
     # Cache the args as a text string to save them in the output dir later
     args_text = yaml.safe_dump(args.__dict__, default_flow_style=False)
     return args, args_text
 
 config_parser = argparse.ArgumentParser(description='Training Config', add_help=False)
-config_parser.add_argument('-c', '--config', default='/home/user1/bingli/5_gene_his_text/config/Brain-LGG.yaml', type=str,
+config_parser.add_argument('-c', '--config', default='configs/Brain-LGG.yaml', type=str,
                     help='YAML config file specifying default arguments')
 parser = argparse.ArgumentParser(description='ImageNet Training')
 
@@ -74,7 +63,9 @@ parser.add_argument('--momentum', default=0.9, type=float)
 parser.add_argument('--weight_decay', default=1e-4, type=float)
 parser.add_argument('--trail', default=0, type=int)
 parser.add_argument('--classes', default=2, type=int)
-parser.add_argument('--train_ration', default=0.5, type=float)
+parser.add_argument('--fold', type=int, choices=range(5), default=None,
+                    help='Run this test fold only (default: run all five).')
+parser.add_argument('--split_seed', type=int, default=48, help='Patient partition seed')
 #sur_ret_dir
 parser.add_argument('--sur_ret_dir', default="", type=str)
 parser.add_argument('--task_type', default="survival", type=str)
